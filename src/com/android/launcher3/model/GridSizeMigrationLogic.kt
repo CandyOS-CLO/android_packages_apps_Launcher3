@@ -181,8 +181,9 @@ constructor(
         // grid as we always want to keep those extra items from the destination grid.
         var filteredDstHotseatItems = dstHotseatItems
         if (srcHotseatSize < destHotseatSize) {
-            filteredDstHotseatItems =
-                filteredDstHotseatItems.filter { entry -> entry.screenId < srcHotseatSize }
+            filteredDstHotseatItems = filteredDstHotseatItems.filter { entry ->
+                entry.screenId < srcHotseatSize
+            }
         }
 
         val itemsToBeAdded = getItemsToBeAdded(srcHotseatItems, filteredDstHotseatItems)
@@ -522,9 +523,9 @@ constructor(
             val entry = iterator.next()
             // At a Glance always fills the row, so fit it to the new grid instead of dropping it.
             if (entry.mProvider == SMARTSPACE_PROVIDER) {
-                entry.minSpanX = trgX
+                entry.resizeParams = entry.resizeParams.copy(minSpanX = trgX)
             }
-            if (entry.minSpanX > trgX || entry.minSpanY > trgY) {
+            if (entry.resizeParams.minSpanX > trgX || entry.resizeParams.minSpanY > trgY) {
                 iterator.remove()
                 continue
             }
@@ -560,8 +561,20 @@ constructor(
         var newStartPosX = startPosX
         for (y in startPosY until trg.y) {
             for (x in newStartPosX until trg.x) {
-                if (occupied.isRegionVacant(x, y, entry.minSpanX, entry.minSpanY)) {
-                    return (CellAndSpan(x, y, entry.minSpanX, entry.minSpanY))
+                if (
+                    occupied.isRegionVacant(
+                        x,
+                        y,
+                        entry.resizeParams.minSpanX,
+                        entry.resizeParams.minSpanY,
+                    )
+                ) {
+                    return (CellAndSpan(
+                        x,
+                        y,
+                        entry.resizeParams.minSpanX,
+                        entry.resizeParams.minSpanY,
+                    ))
                 }
             }
             newStartPosX = 0

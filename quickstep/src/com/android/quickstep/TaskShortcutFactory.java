@@ -27,17 +27,12 @@ import android.app.ActivityManagerNative;
 import android.app.ActivityOptions;
 import android.app.IActivityManager;
 import android.content.ComponentName;
-import android.graphics.Bitmap;
 import android.graphics.Rect;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.RemoteException;
-import android.provider.Settings;
-import android.util.Log;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.WindowManagerGlobal;
 import android.window.DesktopExperienceFlags;
 import android.window.SplashScreen;
 import android.widget.Toast;
@@ -46,7 +41,6 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
-import com.android.launcher3.SecondaryDropTarget;
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.popup.SystemShortcut.AppInfo;
@@ -60,16 +54,11 @@ import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskContainer;
 import com.android.quickstep.views.TaskView;
 import com.android.systemui.shared.recents.model.Task;
-import com.android.systemui.shared.recents.view.AppTransitionAnimationSpecCompat;
-import com.android.systemui.shared.recents.view.AppTransitionAnimationSpecsFuture;
-import com.android.systemui.shared.recents.view.RecentsTransition;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Represents a system shortcut that can be shown for a recent task. Appears as a single entry in
@@ -144,6 +133,11 @@ public interface TaskShortcutFactory {
         }
 
         @Override
+        public int getMenuOptionViewId() {
+            return R.id.menu_option_split;
+        }
+
+        @Override
         public void onClick(View view) {
             RecentsView recentsView = mTaskContainer.getTaskView().getRecentsView();
             if (recentsView != null) {
@@ -178,13 +172,8 @@ public interface TaskShortcutFactory {
     }
 
     class FreeformSystemShortcut extends SystemShortcut<RecentsViewContainer> {
-        private static final String TAG = "FreeformSystemShortcut";
 
-        private Handler mHandler;
-
-        private final RecentsView mRecentsView;
         private final TaskContainer mTaskContainer;
-        private final TaskView mTaskView;
         private final LauncherEvent mLauncherEvent;
 
         public FreeformSystemShortcut(int iconRes, int textRes, RecentsViewContainer container,
@@ -192,9 +181,6 @@ public interface TaskShortcutFactory {
             super(iconRes, textRes, container, taskContainer.getItemInfo(),
                     taskContainer.getTaskView());
             mLauncherEvent = launcherEvent;
-            mHandler = new Handler(Looper.getMainLooper());
-            mTaskView = taskContainer.getTaskView();
-            mRecentsView = container.getOverviewPanel();
             mTaskContainer = taskContainer;
         }
 
@@ -220,57 +206,8 @@ public interface TaskShortcutFactory {
             options.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON);
             if (ActivityManagerWrapper.getInstance().startActivityFromRecents(taskId,
                     options)) {
-                final Runnable animStartedListener = () -> {
-                    // Hide the task view and wait for the window to be resized
-                    // TODO: Consider animating in launcher and do an in-place start activity
-                    //       afterwards
-                    mRecentsView.setIgnoreResetTask(taskId);
-                    mTaskView.setAlpha(0f);
-                };
-
-                final int[] position = new int[2];
-                View snapShotView = mTaskContainer.getSnapshotView();
-                snapShotView.getLocationOnScreen(position);
-                final int width = (int) (snapShotView.getWidth() * mTaskView.getScaleX());
-                final int height = (int) (snapShotView.getHeight() * mTaskView.getScaleY());
-                final Rect taskBounds = new Rect(position[0], position[1],
-                        position[0] + width, position[1] + height);
-
-                // Take the thumbnail of the task without a scrim and apply it back after
-                Bitmap thumbnail = mTaskContainer.getThumbnail();
-
-                AppTransitionAnimationSpecsFuture future =
-                        new AppTransitionAnimationSpecsFuture(mHandler) {
-                            @Override
-                            public List<AppTransitionAnimationSpecCompat> composeSpecs() {
-                                return Collections.singletonList(
-                                        new AppTransitionAnimationSpecCompat(
-                                                taskId, thumbnail, taskBounds));
-                            }
-                        };
-                overridePendingAppTransitionMultiThumbFuture(
-                        future, animStartedListener, mHandler, true /* scaleUp */,
-                        taskKey.displayId);
                 mTarget.getStatsLogManager().logger().withItemInfo(mTaskContainer.getItemInfo())
                             .log(mLauncherEvent);
-            }
-        }
-
-        /**
-         * Overrides a pending app transition.
-         */
-        private void overridePendingAppTransitionMultiThumbFuture(
-                AppTransitionAnimationSpecsFuture animationSpecFuture, Runnable animStartedCallback,
-                Handler animStartedCallbackHandler, boolean scaleUp, int displayId) {
-            try {
-                WindowManagerGlobal.getWindowManagerService()
-                        .overridePendingAppTransitionMultiThumbFuture(
-                                animationSpecFuture.getFuture(),
-                                RecentsTransition.wrapStartedListener(animStartedCallbackHandler,
-                                        animStartedCallback), scaleUp, displayId);
-            } catch (RemoteException e) {
-                Log.w(TAG, "Failed to override pending app transition (multi-thumbnail future): ",
-                        e);
             }
         }
 
@@ -325,12 +262,9 @@ public interface TaskShortcutFactory {
                 return null;
             }
 
-            return orientationHandler.getSplitPositionOptions(deviceProfile)
-                    .stream()
-                    .map((Function<SplitPositionOption, SystemShortcut>) option ->
-                            new SplitSelectSystemShortcut(container, taskContainer, taskView,
-                                    option))
-                    .collect(Collectors.toList());
+            return Collections.singletonList(new SplitSelectSystemShortcut(
+                    container, taskContainer, taskView,
+                    orientationHandler.getSplitPositionOption(deviceProfile)));
         }
     };
 
@@ -380,15 +314,10 @@ public interface TaskShortcutFactory {
         @Override
         public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
                 TaskContainer taskContainer) {
-            ComponentName cn = SecondaryDropTarget.getUninstallTarget(
-                    taskContainer.getTaskView().getContext(), taskContainer.getItemInfo());
-            if (cn == null) {
-                // If component name is null, don't show uninstall shortcut.
-                // System apps will have component name as null.
-                return null;
-            }
-            return Collections.singletonList(new SystemShortcut.UninstallApp(container,
-                            taskContainer.getItemInfo(), taskContainer.getTaskView(), cn));
+            SystemShortcut shortcut = new SystemShortcut.UninstallAppFactory<RecentsViewContainer>(
+                    /* privateSpaceOnly= */ false).getShortcut(
+                    container, taskContainer.getItemInfo(), taskContainer.getTaskView());
+            return shortcut == null ? null : Collections.singletonList(shortcut);
         }
     };
 

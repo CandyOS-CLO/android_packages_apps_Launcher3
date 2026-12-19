@@ -161,6 +161,9 @@ public class AutoInstallsLayout {
     private static final String ATTR_WORKSPACE = "workspace";
 
     public static final String ATTR_USER_TYPE = "userType";
+    public static final String ATTR_SOURCE_DEVICE = "sourceDevice";
+    public static final String ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED =
+            "allAppsVerticalGestureEduRequired";
     public static final String USER_TYPE_WORK = "work";
     public static final String USER_TYPE_CLONED = "cloned";
 
@@ -229,12 +232,19 @@ public class AutoInstallsLayout {
     }
 
     /**
-     * Loads the layout in the db and returns the number of entries added on the desktop.
+     * Loads the layout in the db, processes any device source metadata, and returns the number of
+     * entries added on the desktop.
      */
     public int loadLayout(SQLiteDatabase db) {
         mDb = db;
         try {
-            return parseLayout(mInitialLayoutSupplier.call());
+            XmlElement rootElement = mInitialLayoutSupplier.call();
+            String sourceDevice = rootElement.get(ATTR_SOURCE_DEVICE);
+            String eduRequired = rootElement.get(ATTR_ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED);
+
+            int count = parseAndGetChildCount(rootElement);
+            processDeviceSource(sourceDevice, eduRequired);
+            return count;
         } catch (Exception e) {
             Log.e(TAG, "Error parsing layout: ", e);
             return -1;
@@ -242,9 +252,21 @@ public class AutoInstallsLayout {
     }
 
     /**
+     * Processes metadata related to the device source and education requirements.
+     */
+    protected void processDeviceSource(String sourceDevice, String eduRequired) {
+        Log.d(TAG, "sourceDevice: " + sourceDevice + ", eduRequired: " + eduRequired);
+        var prefs = LauncherPrefs.get(mContext);
+        prefs.put(LauncherPrefs.RESTORED_SOURCE_DEVICE,
+                sourceDevice == null ? "" : sourceDevice);
+        prefs.put(LauncherPrefs.ALL_APPS_VERTICAL_GESTURE_EDU_REQUIRED,
+                eduRequired != null && Boolean.parseBoolean(eduRequired));
+    }
+
+    /**
      * Parses the layout and returns the number of elements added on the homescreen.
      */
-    protected int parseLayout(XmlElement rootElement)
+    protected int parseAndGetChildCount(XmlElement rootElement)
             throws XmlPullParserException, IOException {
 
         ArrayMap<String, TagParser> tagParserMap = getLayoutElementsMap();
@@ -289,7 +311,7 @@ public class AutoInstallsLayout {
             final int resId = element.getResource(ATTR_WORKSPACE, 0);
             if (resId != 0) {
                 // recursively load some more favorites, why not?
-                return parseLayout(getRootElement(mSourceRes.getXml(resId)));
+                return parseAndGetChildCount(getRootElement(mSourceRes.getXml(resId)));
             } else {
                 return 0;
             }
@@ -549,7 +571,7 @@ public class AutoInstallsLayout {
         private final String mWidgetId;
 
         protected SearchWidgetParser() {
-            this(OseCustomWidget.INSTANCE.getId());
+            this(OseCustomWidget.ID);
         }
 
         protected SearchWidgetParser(String widgetId) {

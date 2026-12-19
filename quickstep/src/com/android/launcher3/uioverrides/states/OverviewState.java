@@ -16,14 +16,11 @@
 package com.android.launcher3.uioverrides.states;
 
 import static com.android.app.animation.Interpolators.DECELERATE_2;
+import static com.android.launcher3.OverviewFlags.enablePredictiveBackInOverview;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_OVERVIEW;
-import static com.android.launcher3.util.OverviewReleaseFlags.enablePredictiveBackInOverview;
 
-import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.SystemProperties;
-
-import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Launcher;
@@ -36,7 +33,6 @@ import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
-import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.fallback.RecentsStateUtilsKt;
 import com.android.quickstep.util.LayoutUtils;
 import com.android.quickstep.views.RecentsView;
@@ -56,7 +52,8 @@ public class OverviewState extends LauncherState {
             | FLAG_DISABLE_RESTORE_EXCEPT_UI_MODE_CHANGE
             | FLAG_RECENTS_VIEW_VISIBLE
             | FLAG_WORKSPACE_INACCESSIBLE
-            | FLAG_CLOSE_POPUPS;
+            | FLAG_CLOSE_POPUPS
+            | FLAG_TASK_BORDER_ENABLED;
 
     protected OverviewState(int id) {
         this(id, STATE_FLAGS);
@@ -85,6 +82,10 @@ public class OverviewState extends LauncherState {
 
     @Override
     public ScaleAndTranslation getWorkspaceScaleAndTranslation(Launcher launcher) {
+        if (((QuickstepLauncher) launcher).shouldUseWorkspaceFadeAnimation()) {
+            return NORMAL.getWorkspaceScaleAndTranslation(launcher);
+        }
+
         RecentsView recentsView = launcher.getOverviewPanel();
         recentsView.getTaskSize(sTempRect);
         float scale;
@@ -125,6 +126,7 @@ public class OverviewState extends LauncherState {
         int elements = OVERVIEW_ACTIONS | (!clearAll ? CLEAR_ALL_BUTTON : 0) | ADD_DESK_BUTTON;
         boolean showFloatingSearch;
         DeviceProfile dp = launcherUiState.getDeviceProfileRef().getValue();
+        if (dp == null) return elements;
         if (dp.getDeviceProperties().isPhone()) {
             // Only show search in phone overview in portrait mode.
             showFloatingSearch = !dp.getDeviceProperties().isLandscape();
@@ -133,7 +135,7 @@ public class OverviewState extends LauncherState {
             showFloatingSearch = !dp.getDeviceProperties()
                     .getTaskbarConfiguration()
                     .isTaskbarPresent()
-                    || isTaskbarStashed(dp);
+                    || isTaskbarStashed(launcherUiState);
         }
         if (showFloatingSearch) {
             elements |= FLOATING_SEARCH_BAR;
@@ -171,10 +173,8 @@ public class OverviewState extends LauncherState {
     }
 
     @Override
-    public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        return new ScrimColors(
-                /* backgroundColor= */ Themes.getAttrColor(launcher, R.attr.overviewScrimColor),
-                /* foregroundColor= */ Color.TRANSPARENT);
+    public int getWorkspaceScrimColor(Launcher launcher) {
+        return Themes.getAttrColor(launcher, R.attr.overviewScrimColor);
     }
 
     @Override

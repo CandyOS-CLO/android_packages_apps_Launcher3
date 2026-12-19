@@ -156,7 +156,8 @@ public class AllAppsSearchBarController
      * Focuses the search field to handle key events.
      */
     public boolean focusSearchField() {
-        return mInput.showKeyboard();
+        mInput.showKeyboard();
+        return mInput.isFocused();
     }
 
     /**

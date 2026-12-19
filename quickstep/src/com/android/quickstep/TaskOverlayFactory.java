@@ -33,13 +33,13 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import com.android.launcher3.R;
+import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.Snackbar;
 import com.android.quickstep.recents.domain.usecase.ThumbnailPosition;
-import com.android.quickstep.util.RecentsOrientedState;
 import com.android.quickstep.views.DesktopTaskView;
 import com.android.quickstep.views.GroupedTaskView;
 import com.android.quickstep.views.OverviewActionsView;
@@ -118,6 +118,7 @@ public class TaskOverlayFactory {
      * up over time
      */
     public void clearAllActiveState() { }
+
     /**
      * Overlay on each task handling Overview Action Buttons.
      */
@@ -146,13 +147,16 @@ public class TaskOverlayFactory {
             return mThumbnailData == null ? null : mThumbnailData.getThumbnail();
         }
         /**
-         * Returns whether the snapshot is real. If the device is locked for the user of the task,
-         * the snapshot used will be an app-theme generated snapshot instead of a real snapshot.
+         * Returns whether the snapshot is real. If the device is locked for the user of the task
+         * or App Lock is enabled on the task, the snapshot used will be an app-theme generated
+         * snapshot instead of a real snapshot.
          */
         protected boolean isRealSnapshot() {
             if (mThumbnailData == null) return false;
 
-            return mThumbnailData.isRealSnapshot && !mTaskContainer.getTask().isLocked;
+            final Task currentTask = mTaskContainer.getTask();
+            return mThumbnailData.isRealSnapshot && !currentTask.isLocked
+                    && !currentTask.isAppLockEnabled;
         }
 
         /**
@@ -218,15 +222,8 @@ public class TaskOverlayFactory {
                 mImageApi.saveScreenshot(getThumbnail(),
                         getTaskSnapshotBounds(), getTaskSnapshotInsets(), task.key);
             } else {
-                showBlockedByPolicyMessage();
+                showSnapshotBlockedMessage(task);
             }
-        }
-
-        protected void enterSplitSelect() {
-            RecentsView overviewPanel = mTaskContainer.getTaskView().getRecentsView();
-            // Task has already been dismissed
-            if (overviewPanel == null) return;
-            overviewPanel.initiateSplitSelect(mTaskContainer);
         }
 
         protected void clearAllTasks() {
@@ -341,22 +338,35 @@ public class TaskOverlayFactory {
             return Insets.of(0, 0, 0, bottomInset);
         }
 
-        /**
-         * Called when the device rotated.
-         */
-        public void updateOrientationState(RecentsOrientedState state) {
+        protected void showBlockedByPolicyMessage() {
+            final Context context = mTaskContainer.getTaskView().getContext();
+            final ActivityContext activityContext = ActivityContext.lookupContext(context);
+            final StringCache stringCache = activityContext.getStringCache();
+            final String message = stringCache != null && stringCache.disabledByAdminMessage != null
+                    ? stringCache.disabledByAdminMessage
+                    : context.getString(R.string.blocked_by_policy);
+            Snackbar.show(containerFromContext(context), message, /* onDismissed= */ null);
         }
 
-        protected void showBlockedByPolicyMessage() {
-            ActivityContext activityContext = ActivityContext.lookupContext(
-                    mTaskContainer.getTaskView().getContext());
-            String message = activityContext.getStringCache() != null
-                    ? activityContext.getStringCache().disabledByAdminMessage
-                    : mTaskContainer.getTaskView().getContext().getString(
-                            R.string.blocked_by_policy);
+        protected void showSnapshotBlockedMessage(Task task) {
+            final Context context = mTaskContainer.getTaskView().getContext();
 
-            Snackbar.show(containerFromContext(
-                    mTaskContainer.getTaskView().getContext()), message, null);
+            // App Lock enabled.
+            if (task.isAppLockEnabled) {
+                Snackbar.show(containerFromContext(context), R.string.blocked_by_app_lock,
+                        /* onDismissed= */ null);
+                return;
+            }
+
+            // Work profile restriction.
+            if (task.isLocked) {
+                showBlockedByPolicyMessage();
+                return;
+            }
+
+            // Snapshot unavailable.
+            Snackbar.show(containerFromContext(context), R.string.app_screenshot_unavailable,
+                    /* onDismissed= */ null);
         }
 
         /** Called when the snapshot has updated its full screen drawing parameters. */
@@ -401,11 +411,6 @@ public class TaskOverlayFactory {
             }
 
             @Override
-            public void onSplit() {
-                endLiveTileMode(TaskOverlay.this::enterSplitSelect);
-            }
-
-            @Override
             public void onLens() {
                 if (mIsAllowedByPolicy) {
                     endLiveTileMode(() -> mImageApi.startLensActivity());
@@ -418,10 +423,6 @@ public class TaskOverlayFactory {
             public void onClearAllTasksRequested() {
                 endLiveTileMode(TaskOverlay.this::clearAllTasks);
             }
-
-            public void onSaveAppPair() {
-                endLiveTileMode(TaskOverlay.this::saveAppPair);
-            }
         }
     }
 
@@ -433,16 +434,10 @@ public class TaskOverlayFactory {
         /** User has indicated they want to screenshot the current task. */
         void onScreenshot();
 
-        /** User wants to start split screen with current app. */
-        void onSplit();
-
         /** User wants to launch google lens on the current task. */
         void onLens();
 
         /** User wants to close all opened tasks. */
         void onClearAllTasksRequested();
-
-        /** User wants to save an app pair with current group of apps. */
-        void onSaveAppPair();
     }
 }
