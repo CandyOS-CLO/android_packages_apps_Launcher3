@@ -407,15 +407,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             }
         }, this::shouldIgnoreTouchDown);
 
-        // Icon theme is only applied to workspace icons and not for all apps menu icons,
-        // so we only apply the outline color to themed workspace icons.
-        int outlineColor = ThemeManager.INSTANCE.get(context).isIconThemeEnabled()
-                && shouldUseTheme()
-                ? context.getColor(R.color.notification_dot_outline_themed) : Color.WHITE;
-
         mDotParams = new DotRenderer.DrawParams();
         mDotParams.setDotColor(Themes.getAttrColor(context, R.attr.notificationDotColor));
-        mDotParams.setOutlineColor(outlineColor);
 
         if (mDisplay == DISPLAY_ALL_APPS) {
             mDotRenderer = new DotRenderer(
