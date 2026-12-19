@@ -132,6 +132,9 @@ class GridOption private constructor(ta: TypedArray, displayInfo: LauncherDispla
             R.dimen.taskbar_button_margin_default,
         )
 
+    @JvmField
+    val isResponsiveGrid: Boolean =
+        ta.getBoolean(R.styleable.GridDisplayOption_isResponsiveGrid, true)
     @JvmField val mIsDualGrid = ta.getBoolean(R.styleable.GridDisplayOption_isDualGrid, false)
     @JvmField
     val devicePaddingId: Int = ta.getResourceId(R.styleable.GridDisplayOption_devicePaddingId)

@@ -49,7 +49,7 @@ data class FolderProfile(
 ) {
     companion object Factory {
 
-        private const val MIN_FOLDER_TEXT_SIZE_SP: Float = 16f
+        const val MIN_FOLDER_TEXT_SIZE_SP: Float = 16f
 
         fun createFolderProfile(
             metrics: DisplayMetrics,

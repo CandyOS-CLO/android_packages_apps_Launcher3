@@ -240,6 +240,9 @@
              defaults to @dimen/taskbar_button_margin_default -->
         <attr name="inlineNavButtonsEndSpacing" format="reference" />
 
+        <!-- If false, cells evenly split the screen instead of following the specs -->
+        <attr name="isResponsiveGrid" format="boolean" />
+
         <!-- Grid flips row and column count when rotating the device -->
         <attr name="isDualGrid" format="boolean" />
 
@@ -399,6 +402,15 @@
         <attr name="iconSizeTwoPanelPortrait" format="float" />
         <!-- defaults to iconSize, if not specified -->
         <attr name="iconSizeTwoPanelLandscape" format="float" />
+
+        <!-- Label sizes, only used by grids with isResponsiveGrid="false" -->
+        <attr name="iconTextSize" format="float" />
+        <!-- defaults to iconTextSize, if not specified -->
+        <attr name="iconTextSizeLandscape" format="float" />
+        <!-- defaults to iconTextSize, if not specified -->
+        <attr name="iconTextSizeTwoPanelPortrait" format="float" />
+        <!-- defaults to iconTextSize, if not specified -->
+        <attr name="iconTextSizeTwoPanelLandscape" format="float" />
 
         <!-- If set, this display option is used to determine the default grid -->
         <attr name="canBeDefault" format="boolean" />

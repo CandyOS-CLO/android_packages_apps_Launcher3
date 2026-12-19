@@ -136,10 +136,10 @@ public class InvariantDeviceProfile {
     public int[] numFolderRows;
     public int[] numFolderColumns;
     public float[] iconSize;
-
-    /** User selected scale of the icons and their labels. */
-    public float iconSizeScale = 1f;
-    public float iconTextSizeScale = 1f;
+    public float[] iconTextSize;
+    public float allAppsIconSize;
+    /** Whether the grid layout is defined by specs, see NonResponsiveProfile otherwise. */
+    public boolean isResponsiveGrid = true;
 
     public int iconBitmapSize;
     public int fillResIconDpi;
@@ -351,6 +351,8 @@ public class InvariantDeviceProfile {
 
         cellStyle = closestProfile.cellStyle;
 
+        isResponsiveGrid = closestProfile.isResponsiveGrid;
+
         devicePaddingId = closestProfile.devicePaddingId;
 
         displayOptionSpec = closestProfile.getDisplayOptionSpec();
@@ -364,12 +366,17 @@ public class InvariantDeviceProfile {
 
         inlineNavButtonsEndSpacing = closestProfile.inlineNavButtonsEndSpacing;
 
-        iconSizeScale = Math.max(0.1f, mPrefs.get(ICON_SIZE) / 100f);
-        iconTextSizeScale = Math.max(0.1f, mPrefs.get(FONT_SIZE) / 100f);
+        float iconSizeScale = Math.max(0.1f, mPrefs.get(ICON_SIZE) / 100f);
+        float iconTextSizeScale = Math.max(0.1f, mPrefs.get(FONT_SIZE) / 100f);
 
         iconSize = new float[displayOption.iconSizes.length];
         for (int i = 0; i < iconSize.length; i++) {
             iconSize[i] = displayOption.iconSizes[i] * iconSizeScale;
+        }
+        allAppsIconSize = displayOption.allAppsIconSize * iconSizeScale;
+        iconTextSize = new float[displayOption.textSizes.length];
+        for (int i = 0; i < iconTextSize.length; i++) {
+            iconTextSize[i] = displayOption.textSizes[i] * iconTextSizeScale;
         }
         float maxIconSize = iconSize[0];
         for (int i = 1; i < iconSize.length; i++) {

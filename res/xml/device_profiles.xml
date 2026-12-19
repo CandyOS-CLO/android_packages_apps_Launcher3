@@ -27,14 +27,16 @@
         launcher:dbFile="launcher_2_by_2.db"
         launcher:defaultLayoutId="@xml/default_workspace_2x2"
         launcher:deviceCategory="phone"
-        launcher:workspaceCellSpecsId="@xml/spec_workspace_cell_2_by_2"
-        launcher:numAllAppsRowsForCellHeightCalculation="4" >
+        launcher:hotseatSpecsId="@xml/spec_non_responsive_hotseat"
+        launcher:isResponsiveGrid="false" >
 
         <display-option
             launcher:name="Pixel 2021"
             launcher:minWidthDps="367"
             launcher:minHeightDps="838"
-            launcher:iconImageSize="157" />
+            launcher:iconImageSize="157"
+            launcher:iconTextSize="24"
+            launcher:iconTextSizeLandscape="12" />
 
     </grid-option>
 
@@ -48,13 +50,15 @@
         launcher:dbFile="launcher_3_by_3.db"
         launcher:defaultLayoutId="@xml/default_workspace_3x3"
         launcher:deviceCategory="phone"
-        launcher:workspaceCellSpecsId="@xml/spec_workspace_cell_3_by_3"
-        launcher:numAllAppsRowsForCellHeightCalculation="6" >
+        launcher:hotseatSpecsId="@xml/spec_non_responsive_hotseat"
+        launcher:isResponsiveGrid="false" >
 
         <display-option
             launcher:name="Pixel 2021"
             launcher:minWidthDps="367"
-            launcher:iconImageSize="89" />
+            launcher:iconImageSize="89"
+            launcher:iconTextSize="16"
+            launcher:iconTextSizeLandscape="12" />
 
     </grid-option>
 
@@ -70,8 +74,8 @@
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
         launcher:defaultLayoutId="@xml/default_workspace_4x5"
         launcher:deviceCategory="phone|multi_display"
-        launcher:workspaceCellSpecsId="@xml/spec_workspace_cell_4_by_5"
-        launcher:numAllAppsRowsForCellHeightCalculation="6"
+        launcher:hotseatSpecsId="@xml/spec_non_responsive_hotseat"
+        launcher:isResponsiveGrid="false"
         launcher:startAlignTaskbar="true" >
 
         <display-option
@@ -79,7 +83,9 @@
             launcher:minWidthDps="367"
             launcher:minHeightDps="838"
             launcher:iconImageSize="66"
-            launcher:iconSizeLandscape="54" />
+            launcher:iconSizeLandscape="54"
+            launcher:iconTextSize="14"
+            launcher:iconTextSizeLandscape="12" />
 
     </grid-option>
 
@@ -95,8 +101,8 @@
         launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
         launcher:defaultLayoutId="@xml/default_workspace_5x5"
         launcher:deviceCategory="phone|multi_display"
-        launcher:workspaceCellSpecsId="@xml/spec_workspace_cell_5_column"
-        launcher:numAllAppsRowsForCellHeightCalculation="7"
+        launcher:hotseatSpecsId="@xml/spec_non_responsive_hotseat"
+        launcher:isResponsiveGrid="false"
         launcher:startAlignTaskbar="true" >
 
         <display-option
@@ -105,25 +111,33 @@
             launcher:minHeightDps="750"
             launcher:iconImageSize="57"
             launcher:iconSizeLandscape="59"
+            launcher:iconTextSize="12"
+            launcher:iconTextSizeLandscape="12"
             launcher:canBeDefault="true" />
 
         <display-option
             launcher:name="Pixel (Split Display)"
             launcher:minWidthDps="352"
             launcher:minHeightDps="659.8095"
-            launcher:iconImageSize="52" />
+            launcher:iconImageSize="52"
+            launcher:iconTextSize="12"
+            launcher:iconTextSizeLandscape="12" />
 
         <display-option
             launcher:name="Pixel (Split Display) small"
             launcher:minWidthDps="413.48"
             launcher:minHeightDps="777.52"
-            launcher:iconImageSize="52" />
+            launcher:iconImageSize="52"
+            launcher:iconTextSize="12"
+            launcher:iconTextSizeLandscape="12" />
 
         <display-option
             launcher:name="Pixel (Split Display) large"
             launcher:minWidthDps="300.4"
             launcher:minHeightDps="564.89"
-            launcher:iconImageSize="52" />
+            launcher:iconImageSize="52"
+            launcher:iconTextSize="12"
+            launcher:iconTextSizeLandscape="12" />
 
     </grid-option>
 
@@ -137,8 +151,8 @@
         launcher:dbFile="launcher_5_by_6.db"
         launcher:defaultLayoutId="@xml/default_workspace_5x6"
         launcher:deviceCategory="phone|multi_display"
-        launcher:workspaceCellSpecsId="@xml/spec_workspace_cell_5_column"
-        launcher:numAllAppsRowsForCellHeightCalculation="7"
+        launcher:hotseatSpecsId="@xml/spec_non_responsive_hotseat"
+        launcher:isResponsiveGrid="false"
         launcher:startAlignTaskbar="true" >
 
         <display-option
@@ -147,6 +161,8 @@
             launcher:minHeightDps="750"
             launcher:iconImageSize="57"
             launcher:iconSizeLandscape="59"
+            launcher:iconTextSize="12"
+            launcher:iconTextSizeLandscape="12"
             launcher:canBeDefault="true" />
 
     </grid-option>
@@ -161,8 +177,8 @@
         launcher:dbFile="launcher_5_by_7.db"
         launcher:defaultLayoutId="@xml/default_workspace_5x7"
         launcher:deviceCategory="phone|multi_display"
-        launcher:workspaceCellSpecsId="@xml/spec_workspace_cell_5_column"
-        launcher:numAllAppsRowsForCellHeightCalculation="7"
+        launcher:hotseatSpecsId="@xml/spec_non_responsive_hotseat"
+        launcher:isResponsiveGrid="false"
         launcher:startAlignTaskbar="true" >
 
         <display-option
@@ -171,6 +187,8 @@
             launcher:minHeightDps="750"
             launcher:iconImageSize="57"
             launcher:iconSizeLandscape="59"
+            launcher:iconTextSize="12"
+            launcher:iconTextSizeLandscape="12"
             launcher:canBeDefault="true" />
 
     </grid-option>

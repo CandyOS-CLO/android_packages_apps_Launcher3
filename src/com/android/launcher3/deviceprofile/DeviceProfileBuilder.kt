@@ -50,7 +50,6 @@ import com.android.launcher3.util.IconSizeSteps
 import com.android.launcher3.util.ResourceHelper
 import com.android.launcher3.util.WindowBounds
 import com.android.launcher3.util.window.WindowManagerProxy
-import kotlin.math.roundToInt
 
 class DeviceProfileBuilder(
     private val inv: InvariantDeviceProfile,
@@ -72,6 +71,7 @@ class DeviceProfileBuilder(
     private lateinit var responsiveFolderHeightSpec: CalculatedResponsiveSpec
     private lateinit var responsiveWorkspaceCellSpec: CalculatedCellSpec
     private lateinit var iconSizeSteps: IconSizeSteps
+    private var nonResponsiveProfile: NonResponsiveProfile? = null
 
     var showQsbInHotseat = true
 
@@ -137,17 +137,20 @@ class DeviceProfileBuilder(
 
     /** Recreates the FolderProfile using current calculations */
     fun createFolderProfile(res: Resources, workspaceProfile: WorkspaceProfile): FolderProfile {
-        return createFolderProfile(
-            res.displayMetrics,
-            inv,
-            typeIndex,
-            res,
-            responsiveFolderHeightSpec,
-            responsiveWorkspaceCellSpec,
-            responsiveFolderWidthSpec,
-            iconSizeSteps,
-            workspaceProfile,
-        )
+        val folderProfile =
+            createFolderProfile(
+                res.displayMetrics,
+                inv,
+                typeIndex,
+                res,
+                responsiveFolderHeightSpec,
+                responsiveWorkspaceCellSpec,
+                responsiveFolderWidthSpec,
+                iconSizeSteps,
+                workspaceProfile,
+            )
+        return nonResponsiveProfile?.overrideFolder(folderProfile, workspaceProfile)
+            ?: folderProfile
     }
 
     private fun createDeviceProfile(
@@ -160,7 +163,9 @@ class DeviceProfileBuilder(
 
         val isVerticalBarLayout = deviceProperties.isVerticalBarLayout
         val isScalableGrid =
-            !isVerticalBarLayout && !deviceProperties.deviceConfiguration.isExternalDisplay
+            inv.isResponsiveGrid &&
+                !isVerticalBarLayout &&
+                !deviceProperties.deviceConfiguration.isExternalDisplay
 
         val isLandscapeOrientation =
             inv.isFixedLandscape ||
@@ -184,6 +189,9 @@ class DeviceProfileBuilder(
         val metrics = res.displayMetrics
         iconSizeSteps = IconSizeSteps(res)
         typeIndex = displayOptionSpec.typeIndex
+        nonResponsiveProfile =
+            if (inv.isResponsiveGrid) null
+            else NonResponsiveProfile(context, inv, typeIndex, deviceProperties)
         val taskbarProfile =
             createTaskbarProfile(
                 res,
@@ -216,15 +224,8 @@ class DeviceProfileBuilder(
                 ResourceHelper(context, displayOptionSpec.workspaceCellSpecsId)
             )
         responsiveWorkspaceCellSpec =
-            workspaceCellSpecs
-                .getCalculatedSpec(responsiveAspectRatio, deviceProperties.heightPx)
-                .let {
-                    it.copy(
-                        iconSize = (it.iconSize * inv.iconSizeScale).roundToInt(),
-                        iconTextSize = (it.iconTextSize * inv.iconTextSizeScale).roundToInt(),
-                    )
-                }
-        val hotseatProfileInitialValues =
+            workspaceCellSpecs.getCalculatedSpec(responsiveAspectRatio, deviceProperties.heightPx)
+        var hotseatProfileInitialValues =
             createHotseatProfileInitialValues(
                 /*deviceProperties*/
                 deviceProperties, /*res*/
@@ -237,6 +238,9 @@ class DeviceProfileBuilder(
                 responsiveWorkspaceCellSpec,
                 showQsbInHotseat,
             )
+        nonResponsiveProfile?.let {
+            hotseatProfileInitialValues = it.overrideHotseat(hotseatProfileInitialValues)
+        }
         var allAppsTopPadding = deviceProperties.insets.top
         val numFolderRows = inv.numFolderRows[typeIndex]
         val numFolderColumns = inv.numFolderColumns[typeIndex]
@@ -322,7 +326,7 @@ class DeviceProfileBuilder(
             )
 
         val isSeascape = deviceProperties.isSeascape(inv)
-        val workspaceProfile =
+        var workspaceProfile =
             createWorkspaceProfile(
                 /*res*/
                 context.resources, /*deviceProperties*/
@@ -354,6 +358,10 @@ class DeviceProfileBuilder(
                 displayOptionSpec, /*allAppsTopPadding*/
                 allAppsTopPadding,
             )
+        nonResponsiveProfile?.let {
+            workspaceProfile = it.overrideWorkspace(workspaceProfile, hotseatProfileInitialValues)
+            allAppsProfile = it.overrideAllApps(allAppsProfile, workspaceProfile)
+        }
         if (inv.enableTwoLinesInAllApps && allAppsProfile.maxAllAppsTextLineCount != 2) {
             // Add extra textHeight to the existing allAppsCellHeight.
             allAppsProfile =

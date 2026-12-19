@@ -22,6 +22,7 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.deviceprofile.parser.DeviceTypedMap.COUNT_SIZES
+import com.android.launcher3.deviceprofile.parser.DeviceTypedMap.INDEX_DEFAULT
 import com.android.launcher3.deviceprofile.parser.DeviceTypedMap.parseTypedMap
 import com.android.launcher3.display.LauncherDisplayInfo
 import kotlin.math.hypot
@@ -49,11 +50,29 @@ class DisplayOption private constructor(@JvmField val grid: GridOption, ta: Type
             }
             .toFloatArray()
 
+    @JvmField
+    val textSizes: FloatArray =
+        ta.parseTypedMap(
+                0f,
+                R.styleable.ProfileDisplayOption_iconTextSize,
+                R.styleable.ProfileDisplayOption_iconTextSizeLandscape,
+                R.styleable.ProfileDisplayOption_iconTextSizeTwoPanelPortrait,
+                R.styleable.ProfileDisplayOption_iconTextSizeTwoPanelLandscape,
+            ) { i, v ->
+                getFloat(i, v)
+            }
+            .toFloatArray()
+
+    /** Same as the default icon size, but not limited to the size of the closest option. */
+    @JvmField var allAppsIconSize: Float = iconSizes[INDEX_DEFAULT]
+
     /** Update current values by performing [op] on current and [other] value */
     fun merge(other: DisplayOption, op: (Float, Float) -> Float) {
         for (i in 0..<COUNT_SIZES) {
             iconSizes[i] = op(iconSizes[i], other.iconSizes[i])
+            textSizes[i] = op(textSizes[i], other.textSizes[i])
         }
+        allAppsIconSize = op(allAppsIconSize, other.allAppsIconSize)
     }
 
     companion object {

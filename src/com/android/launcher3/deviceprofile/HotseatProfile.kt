@@ -103,7 +103,17 @@ data class HotseatProfile(
                     widthPx = 0,
                     numShownIcons = numShownHotseatIconsParam,
                     columnSpan = inv.numColumns,
-                    qsbWidth = 0,
+                    qsbWidth =
+                        if (isVerticalBarLayout) 0
+                        else
+                            calculateQsbWidth(
+                                HotseatBorderAndSpace(0, inv.numColumns, 0),
+                                workspaceProfile,
+                                inv,
+                                panelCount,
+                                numShownHotseatIconsParam,
+                                hotseatProfileInitialValues.isQsbInline,
+                            ),
                     borderSpace = 0,
                 )
 
