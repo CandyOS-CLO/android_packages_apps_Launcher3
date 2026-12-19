@@ -116,7 +116,8 @@ data class HotseatProfileInitialValues(
                 minQsbMargin = res.getDimensionPixelSize(R.dimen.min_qsb_margin)
             } else {
                 qsbHeight = 0
-                isQsbInline = false
+                // Fixed landscape keeps the inline hotseat layout without the QSB
+                isQsbInline = inv.isFixedLandscape
                 qsbShadowHeight = 0
                 qsbSpace = 0
                 minQsbMargin = 0

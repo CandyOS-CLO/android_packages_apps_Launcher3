@@ -411,7 +411,8 @@ data class DeviceProfile(
 
     private val additionalQsbSpace: Int
         get() =
-            if (hotseatProfile.isQsbInline) (hotseatProfile.qsbWidth + hotseatProfile.borderSpace)
+            if (hotseatProfile.isQsbInline && hotseatProfile.qsbHeight > 0)
+                (hotseatProfile.qsbWidth + hotseatProfile.borderSpace)
             else 0
 
     /** Calculate how much space the hotseat needs to be shown completely */
